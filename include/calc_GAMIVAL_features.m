@@ -46,7 +46,8 @@ function feats_frames = calc_GAMIVAL_features(test_video, width, height, ...
         if log_level == 1, toc; end
         
         %% mean pooling of spatial features within chunk
-        feats_spt_mean = nanmean([prev_feats_spt; next_feats_spt]);
+        %feats_spt_mean = nanmean([prev_feats_spt; next_feats_spt]);
+        feats_spt_mean = mean([prev_feats_spt; next_feats_spt], 'omitnan');
         feats_per_frame = [feats_per_frame, feats_spt_mean];
         
         %% extract temporal NSS features - 476-dim

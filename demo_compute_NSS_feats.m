@@ -13,8 +13,9 @@ addpath(genpath('include'));
 % Parameters
 % =========================================================================
 
-algo_name = 'GAMIVAL';              % Algorithm name, e.g., 'V-BLIINDS', 'GAMIVAL'
-data_name = 'GamingVideoSET';       % Dataset name, e.g., 'KONVID_1K'
+%algo_name = 'GAMIVAL';              % Algorithm name, e.g., 'V-BLIINDS', 'GAMIVAL'
+algo_name = 'NSS';
+data_name = 'LIVE-Meta-Gaming';       % Dataset name, e.g., 'KONVID_1K'
 write_file = true;                  % If true, saves features while processing
 log_level = 0;                      % Log verbosity (1 = verbose, 0 = quiet)
 
@@ -28,7 +29,8 @@ elseif strcmp(data_name, 'GamingVideoSET')
 elseif strcmp(data_name, 'KUGVD')
     data_path = '/Volumes/Seagate/Dataset/KUGVD';
 elseif strcmp(data_name, 'LIVE-Meta-Gaming')
-    data_path = '/Volumes/Seagate/Dataset/LIVE-Meta-Gaming';
+    % data_path = 'C:\Users\Acer\Desktop\GAMIVAL\mp4';
+    data_path = 'C:\Users\Acer\Desktop\m3_Lab\GAMIVAL\mp4_bicubic';
 elseif strcmp(data_name, 'CGVDS')
     data_path = '/Volumes/Seagate/Dataset/CGVDS';
 end
@@ -56,7 +58,7 @@ if ~exist(out_path, 'dir')
 end
 
 % Output filenames
-out_mat_name = fullfile(out_path, [data_name, '_', algo_name, '_feats.mat']);
+out_mat_name = fullfile(out_path, [data_name, '_', algo_name, '_bicubic_feats_0815.mat']);
 out_mat_frame_name = fullfile(out_path, [data_name, '_', algo_name, '_feats_frame.mat']);
 
 % Initialize feature matrix
@@ -76,14 +78,14 @@ for i = 1:num_videos
             [num2str(filelist.resolution(i)), 'P'], [filelist.vid{i}, '.mkv']);
         yuv_name = fullfile(video_tmp, [filelist.vid{i}, '.yuv']);
     else
-        video_name = fullfile(data_path, filelist.File{i});
-        yuv_name = fullfile(video_tmp, [filelist.File{i}, '.yuv']);
+        video_name = fullfile(data_path, filelist.Filename{i});
+        yuv_name = fullfile(video_tmp, [filelist.Filename{i}, '.yuv']);
     end
 
     fprintf('\n\nComputing features for %d sequence: %s\n', i, video_name);
 
     % Use FFmpeg to decode video to YUV format (YUV420p)
-    cmd = ['ffmpeg -loglevel error -y -i ', video_name, ...
+    cmd = ['ffmpeg -loglevel error -y -threads 0 -i ', video_name, ...
            ' -pix_fmt yuv420p -vsync 0 ', yuv_name];
     system(cmd);
 
@@ -104,7 +106,7 @@ for i = 1:num_videos
         width = filelist.width(i);
         height = filelist.height(i);
     end
-    framerate = round(filelist.framerate(i));
+    framerate = round(filelist.Framerate(i));
 
     % Extract features using the GAMIVAL algorithm
     tStart = tic;
@@ -113,7 +115,11 @@ for i = 1:num_videos
     fprintf('\nOverall %f seconds elapsed...', toc(tStart));
 
     % Average frame-level features to get video-level representation
-    feats_mat(i, :) = nanmean(feats_frames);
+
+    %============change============
+    %feats_mat(i, :) = nanmean(feats_frames);
+    feats_mat(i, :) = mean(feats_frames, 'omitnan');
+    %============change============
 
     % Delete temporary YUV file
     delete(yuv_name);
